@@ -4,6 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#111318">
+  <link rel="icon" type="image/png" href="orbit-play-icon.png">
   <title>YT Watcher</title>
   <style>
     :root {
@@ -26,6 +27,7 @@
       min-width: 320px;
       min-height: 100vh;
       background: radial-gradient(ellipse at 50% -20%, #292d38 0, transparent 55%), #111318;
+      transition: background-color 280ms ease;
     }
 
     button, input { font: inherit; }
@@ -38,18 +40,19 @@
       gap: 12px;
       padding: 28px 0;
       border-bottom: 1px solid var(--border);
+      animation: fade-in-up 420ms both;
     }
 
     .brand-mark {
-      display: grid;
-      width: 40px;
-      height: 40px;
-      place-items: center;
+      display: block;
+      width: 44px;
+      height: 44px;
+      padding: 2px;
       border-radius: 12px;
-      background: var(--accent);
-      color: white;
-      font-size: 17px;
-      font-weight: 800;
+      border: 1px solid rgb(255 255 255 / 8%);
+      background: #090a0c;
+      object-fit: contain;
+      animation: mark-pop 500ms 100ms both;
     }
 
     h1 { margin: 0; font-size: 20px; letter-spacing: -0.04em; }
@@ -62,6 +65,7 @@
       border: 1px solid var(--border);
       border-radius: 16px;
       background: rgb(27 30 37 / 88%);
+      animation: fade-in-up 450ms 80ms both;
     }
 
     .add-panel h2, .library-heading h2 { margin: 0; font-size: 16px; }
@@ -87,10 +91,11 @@
       border-radius: 10px;
       cursor: pointer;
       font-weight: 650;
-      transition: background 120ms ease, transform 120ms ease;
+      transition: background 160ms ease, color 160ms ease, opacity 160ms ease, transform 160ms ease;
     }
 
-    button:active { transform: translateY(1px); }
+    button:hover:not(:disabled) { transform: translateY(-1px); }
+    button:active:not(:disabled) { transform: translateY(0) scale(0.98); }
     button:focus-visible { outline: 2px solid white; outline-offset: 3px; }
     .primary { padding: 0 18px; background: var(--accent); color: white; }
     .primary:hover { background: #ff5d5d; }
@@ -98,7 +103,7 @@
     .message { min-height: 18px; margin: 10px 0 0 !important; color: #f4b5b5 !important; }
     .message.success { color: #a7dfbb !important; }
 
-    .player-section { margin-top: 28px; }
+    .player-section { margin-top: 28px; animation: fade-in-up 480ms 140ms both; }
     .player-frame {
       position: relative;
       overflow: hidden;
@@ -107,36 +112,145 @@
       border: 1px solid var(--border);
       border-radius: 16px;
       background: #090a0c;
+      transition: border-radius 240ms ease, border-color 240ms ease, box-shadow 240ms ease;
     }
 
     .player-frame iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
     .player-placeholder { display: grid; height: 100%; place-items: center; padding: 20px; color: var(--muted); text-align: center; }
     .player-placeholder span { display: block; margin-bottom: 10px; font-size: 30px; }
+    .player-toolbar { display: flex; justify-content: flex-end; margin-top: 10px; }
+    .focus-button, .subtle-button { padding: 8px 11px; background: var(--surface); color: #e5e7eb; font-size: 12px; }
+    .focus-button:hover, .subtle-button:hover { background: #292d36; }
     .now-playing { margin: 12px 2px 0; color: var(--muted); font-size: 13px; }
     .now-playing strong { color: #f4f5f7; font-weight: 600; }
 
-    .library { margin-top: 38px; }
+    .library { margin-top: 38px; animation: fade-in-up 480ms 200ms both; }
     .library-heading { display: flex; align-items: center; justify-content: space-between; gap: 14px; margin-bottom: 15px; }
     .library-heading h2 { font-size: 18px; }
     .count { margin-left: 7px; color: var(--muted); font-size: 13px; font-weight: 400; }
+    .library-controls { display: flex; align-items: center; gap: 8px; }
+    .visually-hidden {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      white-space: nowrap;
+      clip-path: inset(50%);
+    }
+    .library-controls select, .organize-fields select {
+      min-width: 0;
+      padding: 8px 10px;
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      background: #12141a;
+      color: #f4f5f7;
+      font: inherit;
+      font-size: 12px;
+    }
+    .playlist-form { display: flex; gap: 8px; margin: 0 0 14px; }
+    .playlist-form:not([hidden]) { animation: fade-in-up 220ms both; }
+    .playlist-form input { padding: 9px 11px; font-size: 13px; }
+    .playlist-form button { padding: 0 12px; }
     .clear-button { padding: 8px 10px; background: transparent; color: var(--muted); font-size: 12px; }
     .clear-button:hover { background: var(--surface); color: #fff; }
     .clear-button:disabled { cursor: default; opacity: 0.45; }
 
     .video-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 16px; }
-    .video-card { overflow: hidden; border: 1px solid var(--border); border-radius: 13px; background: var(--surface); }
+    .video-card {
+      overflow: hidden;
+      border: 1px solid var(--border);
+      border-radius: 13px;
+      background: var(--surface);
+      animation: fade-in-up 300ms both;
+      transition: border-color 180ms ease, box-shadow 180ms ease, transform 180ms ease;
+    }
+    .video-card:hover { transform: translateY(-3px); box-shadow: 0 10px 24px rgb(0 0 0 / 20%); }
+    .video-card:nth-child(2) { animation-delay: 35ms; }
+    .video-card:nth-child(3) { animation-delay: 70ms; }
+    .video-card:nth-child(4) { animation-delay: 105ms; }
+    .video-card:nth-child(5) { animation-delay: 140ms; }
     .thumbnail-button { display: block; position: relative; width: 100%; padding: 0; border-radius: 0; background: #090a0c; }
-    .thumbnail-button img { display: block; width: 100%; aspect-ratio: 16 / 9; object-fit: cover; }
-    .play-badge { position: absolute; inset: 0; display: grid; place-items: center; color: white; font-size: 27px; text-shadow: 0 1px 8px #000; }
-    .video-card.active { border-color: #ff6666; }
+    .thumbnail-button img {
+      display: block;
+      width: 100%;
+      aspect-ratio: 16 / 9;
+      object-fit: cover;
+      transition: transform 300ms ease, filter 300ms ease;
+    }
+    .thumbnail-button:hover img { transform: scale(1.035); filter: brightness(0.82); }
+    .play-badge {
+      position: absolute;
+      inset: 0;
+      display: grid;
+      place-items: center;
+      color: white;
+      font-size: 27px;
+      text-shadow: 0 1px 8px #000;
+      transition: transform 200ms ease;
+    }
+    .thumbnail-button:hover .play-badge { transform: scale(1.12); }
+    .video-card.active { border-color: #ff6666; box-shadow: 0 0 0 1px rgb(255 102 102 / 15%); }
     .card-info { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; padding: 11px 10px 10px 12px; }
     .video-title { overflow: hidden; margin: 0; color: #f4f5f7; font-size: 13px; font-weight: 600; line-height: 1.4; text-overflow: ellipsis; }
     .video-id { margin: 4px 0 0; color: var(--muted); font-size: 11px; }
     .remove-button { flex: 0 0 auto; padding: 5px 7px; background: transparent; color: var(--muted); font-size: 11px; }
     .remove-button:hover { background: #343943; color: #fff; }
+    .progress-track { height: 3px; margin: 0 12px; overflow: hidden; border-radius: 4px; background: #353944; }
+    .progress-fill { display: block; width: 0; height: 100%; background: var(--accent); transition: width 420ms ease; }
+    .progress-label { margin: 5px 12px 0; color: var(--muted); font-size: 10px; }
+    .tag-list { display: flex; flex-wrap: wrap; gap: 5px; padding: 0 12px 10px; }
+    .tag { padding: 3px 7px; border-radius: 20px; background: #292d36; color: #c7cad2; font-size: 10px; }
+    .card-organize { padding: 0 12px 11px; }
+    .card-organize summary { width: fit-content; color: var(--muted); cursor: pointer; font-size: 11px; }
+    .organize-fields { display: grid; gap: 9px; padding-top: 9px; }
+    .organize-fields label { display: grid; gap: 5px; color: var(--muted); font-size: 11px; }
+    .organize-fields input { width: 100%; padding: 8px 9px; font-size: 12px; }
+    .organize-fields button { justify-self: start; padding: 7px 9px; background: #292d36; color: #f4f5f7; font-size: 11px; }
+    .organize-fields button:hover { background: #373c47; }
     .empty-library { grid-column: 1 / -1; padding: 28px 20px; border: 1px dashed var(--border); border-radius: 13px; color: var(--muted); text-align: center; font-size: 13px; }
 
     footer { padding: 16px 0 28px; border-top: 1px solid var(--border); color: var(--muted); font-size: 12px; line-height: 1.6; }
+    [hidden] { display: none !important; }
+
+    body.focus-mode { background: #090a0c; }
+    body.focus-mode .shell > header,
+    body.focus-mode .add-panel,
+    body.focus-mode .library,
+    body.focus-mode footer { display: none; }
+    body.focus-mode main { padding: 20px 0; }
+    body.focus-mode .player-section { margin-top: 0; }
+    body.focus-mode .player-frame { border-color: #252830; border-radius: 10px; box-shadow: 0 16px 50px rgb(0 0 0 / 30%); }
+
+    @supports (view-transition-name: focus-player) {
+      .player-frame { view-transition-name: focus-player; }
+      ::view-transition-group(focus-player) {
+        animation-duration: 420ms;
+        animation-timing-function: cubic-bezier(0.2, 0.75, 0.25, 1);
+      }
+      ::view-transition-old(root),
+      ::view-transition-new(root) { animation-duration: 220ms; }
+    }
+
+    @keyframes fade-in-up {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    @keyframes mark-pop {
+      0% { opacity: 0; transform: scale(0.8) rotate(-8deg); }
+      70% { transform: scale(1.06) rotate(2deg); }
+      100% { opacity: 1; transform: scale(1) rotate(0); }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        scroll-behavior: auto !important;
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+      }
+    }
 
     @media (max-width: 560px) {
       .shell { width: min(100% - 28px, 1100px); }
@@ -147,13 +261,16 @@
       .primary { min-height: 44px; }
       .video-grid { grid-template-columns: repeat(auto-fill, minmax(155px, 1fr)); gap: 11px; }
       .card-info { padding: 9px; }
+      .library-heading { align-items: flex-start; flex-direction: column; }
+      .library-controls { width: 100%; flex-wrap: wrap; }
+      .library-controls select { flex: 1 0 100%; }
     }
   </style>
 </head>
 <body>
   <div class="shell">
     <header>
-      <div class="brand-mark" aria-hidden="true">▶</div>
+      <img class="brand-mark" src="orbit-play-icon.png" alt="">
       <div>
         <h1>YT Watcher</h1>
         <p class="tagline">Your videos, ready when you are.</p>
@@ -175,14 +292,29 @@
         <div class="player-frame" id="player">
           <div class="player-placeholder"><div><span aria-hidden="true">▶</span><br>Paste a YouTube link above or choose a saved video.</div></div>
         </div>
+        <div class="player-toolbar">
+          <button class="focus-button" id="focus-button" type="button" aria-pressed="false">Focus mode</button>
+        </div>
         <p class="now-playing" id="now-playing" aria-live="polite"></p>
       </section>
 
       <section class="library" aria-labelledby="library-heading">
         <div class="library-heading">
           <h2 id="library-heading">Your library <span class="count" id="video-count">0 videos</span></h2>
-          <button class="clear-button" id="clear-button" type="button" disabled>Clear library</button>
+          <div class="library-controls">
+            <label class="visually-hidden" for="playlist-filter">Filter by playlist</label>
+            <select id="playlist-filter" aria-label="Filter by playlist">
+              <option value="all">All videos</option>
+            </select>
+            <button class="subtle-button" id="new-playlist-button" type="button">+ Playlist</button>
+            <button class="clear-button" id="delete-playlist-button" type="button" hidden>Delete playlist</button>
+            <button class="clear-button" id="clear-button" type="button" disabled>Clear library</button>
+          </div>
         </div>
+        <form class="playlist-form" id="playlist-form" hidden>
+          <input id="playlist-name" type="text" maxlength="40" placeholder="Playlist name" aria-label="Playlist name" required>
+          <button class="primary" type="submit">Create</button>
+        </form>
         <div class="video-grid" id="video-grid"></div>
       </section>
     </main>
@@ -204,8 +336,23 @@
       const grid = document.querySelector("#video-grid");
       const count = document.querySelector("#video-count");
       const clearButton = document.querySelector("#clear-button");
+      const playlistFilter = document.querySelector("#playlist-filter");
+      const playlistForm = document.querySelector("#playlist-form");
+      const playlistName = document.querySelector("#playlist-name");
+      const newPlaylistButton = document.querySelector("#new-playlist-button");
+      const deletePlaylistButton = document.querySelector("#delete-playlist-button");
+      const focusButton = document.querySelector("#focus-button");
       let videos = [];
+      let playlists = [];
+      let activePlaylistId = "all";
       let activeVideoId = null;
+      let activeVideo = null;
+      let playerApi = null;
+      let playerReady = false;
+      let playerApiPromise = null;
+      let progressTimer = null;
+      let isAdding = false;
+      let lastSavedProgress = 0;
 
       function showMessage(text, isSuccess) {
         message.textContent = text;
@@ -241,19 +388,62 @@
         return id;
       }
 
-      function saveVideos() {
+      function saveLibrary(showError = true) {
         try {
-          localStorage.setItem(storageKey, JSON.stringify(videos));
+          localStorage.setItem(storageKey, JSON.stringify({ videos, playlists }));
           return true;
         } catch (error) {
-          showMessage("Couldn’t save your library in this browser. Check your storage settings and try again.", false);
+          if (showError) {
+            showMessage("Couldn’t save your library in this browser. Check your storage settings and try again.", false);
+          }
           console.error("Could not save the video library:", error);
           return false;
         }
       }
 
-      function playVideo(video) {
-        activeVideoId = video.id;
+      function updateProgressDisplay(video) {
+        const card = grid.querySelector(`[data-video-id="${video.id}"]`);
+        if (!card) return;
+        const percent = video.duration > 0
+          ? Math.min(100, Math.round((video.progress / video.duration) * 100))
+          : 0;
+        card.querySelector(".progress-fill").style.width = `${video.completed ? 100 : percent}%`;
+        card.querySelector(".progress-label").textContent = video.completed
+          ? "Watched"
+          : percent > 0 ? `${percent}% watched` : "Not started";
+      }
+
+      function saveCurrentProgress(force = false) {
+        if (!playerApi || !playerReady || !activeVideo) return;
+        const duration = playerApi.getDuration();
+        if (!Number.isFinite(duration) || duration <= 0) return;
+
+        const currentTime = Math.max(0, Math.min(playerApi.getCurrentTime(), duration));
+        const wasCompleted = activeVideo.completed;
+        activeVideo.duration = duration;
+        if (playerApi.getPlayerState() === window.YT.PlayerState.ENDED) {
+          activeVideo.progress = duration;
+          activeVideo.completed = true;
+        } else {
+          activeVideo.progress = currentTime;
+          activeVideo.completed = false;
+        }
+        updateProgressDisplay(activeVideo);
+        if (force || wasCompleted !== activeVideo.completed || Math.abs(currentTime - lastSavedProgress) >= 10) {
+          lastSavedProgress = currentTime;
+          saveLibrary(false);
+        }
+      }
+
+      function startVideo(video) {
+        if (!playerApi || !playerReady || activeVideoId !== video.id) return;
+        const startSeconds = video.completed ? 0 : Math.floor(video.progress || 0);
+        playerApi.loadVideoById({ videoId: video.id, startSeconds });
+      }
+
+      function showFallbackPlayer(video) {
+        playerApi = null;
+        playerReady = false;
         player.replaceChildren();
         const iframe = document.createElement("iframe");
         iframe.src = `https://www.youtube-nocookie.com/embed/${encodeURIComponent(video.id)}?autoplay=1&rel=0`;
@@ -262,35 +452,123 @@
         iframe.allowFullscreen = true;
         iframe.referrerPolicy = "strict-origin-when-cross-origin";
         player.append(iframe);
+        showMessage("Playback progress is unavailable right now, but the video can still play.", false);
+      }
+
+      function loadPlayerApi() {
+        if (window.YT && window.YT.Player) return Promise.resolve(window.YT);
+        if (playerApiPromise) return playerApiPromise;
+        playerApiPromise = new Promise((resolve, reject) => {
+          const previousCallback = window.onYouTubeIframeAPIReady;
+          window.onYouTubeIframeAPIReady = () => {
+            if (typeof previousCallback === "function") previousCallback();
+            resolve(window.YT);
+          };
+          const script = document.createElement("script");
+          script.src = "https://www.youtube.com/iframe_api";
+          script.async = true;
+          script.onerror = () => reject(new Error("Could not load YouTube’s player API."));
+          document.head.append(script);
+        });
+        return playerApiPromise;
+      }
+
+      function playVideo(video) {
+        if (activeVideo && activeVideo.id !== video.id) saveCurrentProgress(true);
+        activeVideoId = video.id;
+        activeVideo = video;
+        lastSavedProgress = video.progress || 0;
         nowPlaying.replaceChildren();
         const label = document.createElement("strong");
         label.textContent = `Now playing: ${video.title}`;
         nowPlaying.append(label);
         renderLibrary();
+
+        loadPlayerApi().then(YT => {
+          if (activeVideoId !== video.id) return;
+          if (playerApi) {
+            startVideo(video);
+            return;
+          }
+          playerReady = false;
+          player.replaceChildren();
+          const playerTarget = document.createElement("div");
+          playerTarget.id = "youtube-player-target";
+          player.append(playerTarget);
+          playerApi = new YT.Player("youtube-player-target", {
+            host: "https://www.youtube-nocookie.com",
+            videoId: video.id,
+            playerVars: { autoplay: 1, rel: 0, start: video.completed ? 0 : Math.floor(video.progress || 0) },
+            events: {
+              onReady: () => {
+                playerReady = true;
+                if (!progressTimer) progressTimer = window.setInterval(() => saveCurrentProgress(), 5000);
+                if (activeVideo && activeVideo.id !== video.id) startVideo(activeVideo);
+              },
+              onStateChange: event => {
+                if (event.data === window.YT.PlayerState.ENDED) {
+                  saveCurrentProgress(true);
+                  renderLibrary();
+                } else if (event.data === window.YT.PlayerState.PAUSED) {
+                  saveCurrentProgress(true);
+                }
+              },
+              onError: () => showMessage("YouTube couldn’t play this video. It may be private or unavailable.", false)
+            }
+          });
+        }).catch(error => {
+          console.error("Could not load the YouTube player API:", error);
+          if (activeVideoId === video.id) showFallbackPlayer(video);
+        });
       }
 
-      function renderLibrary() {
+      function renderLibrary(openOrganizeVideoId = null) {
         grid.replaceChildren();
-        count.textContent = `${videos.length} ${videos.length === 1 ? "video" : "videos"}`;
+        const selectedPlaylist = activePlaylistId;
+        playlistFilter.replaceChildren();
+        const allOption = document.createElement("option");
+        allOption.value = "all";
+        allOption.textContent = "All videos";
+        playlistFilter.append(allOption);
+        for (const playlist of playlists) {
+          const option = document.createElement("option");
+          option.value = playlist.id;
+          option.textContent = playlist.name;
+          playlistFilter.append(option);
+        }
+        playlistFilter.value = playlists.some(playlist => playlist.id === selectedPlaylist) || selectedPlaylist === "all"
+          ? selectedPlaylist
+          : "all";
+        activePlaylistId = playlistFilter.value;
+        deletePlaylistButton.hidden = activePlaylistId === "all";
+
+        const visibleVideos = activePlaylistId === "all"
+          ? videos
+          : videos.filter(video => video.playlistIds.includes(activePlaylistId));
+        count.textContent = activePlaylistId === "all"
+          ? `${videos.length} ${videos.length === 1 ? "video" : "videos"}`
+          : `${visibleVideos.length} of ${videos.length} videos`;
         clearButton.disabled = videos.length === 0;
 
-        if (videos.length === 0) {
+        if (visibleVideos.length === 0) {
           const empty = document.createElement("div");
           empty.className = "empty-library";
-          empty.textContent = "Your library is empty. Add a YouTube link to get started.";
+          empty.textContent = videos.length === 0
+            ? "Your library is empty. Add a YouTube link to get started."
+            : "No videos in this playlist yet.";
           grid.append(empty);
           return;
         }
 
-        for (const video of videos) {
+        for (const video of visibleVideos) {
           const card = document.createElement("article");
           card.className = `video-card${video.id === activeVideoId ? " active" : ""}`;
+          card.dataset.videoId = video.id;
 
           const playButton = document.createElement("button");
           playButton.className = "thumbnail-button";
           playButton.type = "button";
           playButton.setAttribute("aria-label", `Play ${video.title}`);
-
           const thumbnail = document.createElement("img");
           thumbnail.src = `https://i.ytimg.com/vi/${encodeURIComponent(video.id)}/hqdefault.jpg`;
           thumbnail.alt = "";
@@ -313,7 +591,6 @@
           id.className = "video-id";
           id.textContent = `YouTube · ${video.id}`;
           text.append(title, id);
-
           const removeButton = document.createElement("button");
           removeButton.className = "remove-button";
           removeButton.type = "button";
@@ -321,19 +598,125 @@
           removeButton.setAttribute("aria-label", `Remove ${video.title}`);
           removeButton.addEventListener("click", () => removeVideo(video.id));
           info.append(text, removeButton);
-          card.append(playButton, info);
+
+          const progressTrack = document.createElement("div");
+          progressTrack.className = "progress-track";
+          const progressFill = document.createElement("span");
+          progressFill.className = "progress-fill";
+          progressTrack.append(progressFill);
+          const progressLabel = document.createElement("p");
+          progressLabel.className = "progress-label";
+
+          const tagList = document.createElement("div");
+          tagList.className = "tag-list";
+          for (const tag of video.tags) {
+            const chip = document.createElement("span");
+            chip.className = "tag";
+            chip.textContent = tag;
+            tagList.append(chip);
+          }
+          tagList.hidden = video.tags.length === 0;
+
+          const organize = document.createElement("details");
+          organize.className = "card-organize";
+          organize.open = video.id === openOrganizeVideoId;
+          const summary = document.createElement("summary");
+          summary.textContent = "Organize";
+          const fields = document.createElement("div");
+          fields.className = "organize-fields";
+          const playlistLabel = document.createElement("label");
+          playlistLabel.textContent = "Playlist";
+          const playlistSelect = document.createElement("select");
+          playlistSelect.setAttribute("aria-label", `Choose a playlist for ${video.title}`);
+          const noPlaylist = document.createElement("option");
+          noPlaylist.value = "";
+          noPlaylist.textContent = "Choose playlist";
+          playlistSelect.append(noPlaylist);
+          for (const playlist of playlists) {
+            const option = document.createElement("option");
+            option.value = playlist.id;
+            option.textContent = playlist.name;
+            playlistSelect.append(option);
+          }
+          playlistSelect.value = activePlaylistId !== "all"
+            ? activePlaylistId
+            : video.playlistIds[0] || "";
+          const playlistButton = document.createElement("button");
+          playlistButton.type = "button";
+          const updatePlaylistButton = () => {
+            playlistButton.textContent = video.playlistIds.includes(playlistSelect.value)
+              ? "Remove from playlist"
+              : "Add to playlist";
+            playlistButton.disabled = !playlistSelect.value;
+          };
+          updatePlaylistButton();
+          playlistSelect.addEventListener("change", updatePlaylistButton);
+          playlistButton.addEventListener("click", () => {
+            const playlistId = playlistSelect.value;
+            if (video.playlistIds.includes(playlistId)) {
+              video.playlistIds = video.playlistIds.filter(id => id !== playlistId);
+            } else {
+              video.playlistIds.push(playlistId);
+            }
+            saveLibrary();
+            renderLibrary(video.id);
+          });
+          playlistLabel.append(playlistSelect);
+
+          const tagsLabel = document.createElement("label");
+          tagsLabel.textContent = "Tags (comma-separated)";
+          const tagsInput = document.createElement("input");
+          tagsInput.type = "text";
+          tagsInput.maxLength = 160;
+          tagsInput.value = video.tags.join(", ");
+          tagsInput.placeholder = "e.g. tutorial, cooking";
+          tagsInput.setAttribute("aria-label", `Tags for ${video.title}`);
+          tagsInput.addEventListener("change", () => {
+            video.tags = [...new Map(tagsInput.value.split(",")
+              .map(tag => tag.trim())
+              .filter(Boolean)
+              .map(tag => [tag.toLowerCase(), tag])).values()];
+            saveLibrary();
+            renderLibrary(video.id);
+          });
+          fields.append(playlistLabel, playlistButton, tagsLabel, tagsInput);
+          organize.append(summary, fields);
+          card.append(playButton, info, progressTrack, progressLabel, tagList, organize);
           grid.append(card);
+          updateProgressDisplay(video);
         }
       }
 
+      function resetPlayer() {
+        saveCurrentProgress(true);
+        if (playerApi) playerApi.destroy();
+        playerApi = null;
+        playerReady = false;
+        activeVideo = null;
+        activeVideoId = null;
+        player.replaceChildren();
+        const placeholder = document.createElement("div");
+        placeholder.className = "player-placeholder";
+        const prompt = document.createElement("div");
+        const icon = document.createElement("span");
+        icon.setAttribute("aria-hidden", "true");
+        icon.textContent = "▶";
+        prompt.append(icon, document.createElement("br"), document.createTextNode("Paste a YouTube link above or choose a saved video."));
+        placeholder.append(prompt);
+        player.append(placeholder);
+        nowPlaying.textContent = "";
+      }
+
       function removeVideo(id) {
+        if (activeVideoId === id) resetPlayer();
         videos = videos.filter(video => video.id !== id);
-        saveVideos();
+        saveLibrary();
         renderLibrary();
       }
 
       form.addEventListener("submit", async event => {
         event.preventDefault();
+        if (isAdding) return;
         showMessage("", false);
         let id;
         try {
@@ -345,12 +728,17 @@
 
         const existing = videos.find(video => video.id === id);
         if (existing) {
+          if (activePlaylistId !== "all" && !existing.playlistIds.includes(activePlaylistId)) {
+            existing.playlistIds.push(activePlaylistId);
+            saveLibrary();
+          }
           playVideo(existing);
           showMessage("That video is already in your library, so we opened it.", true);
           urlInput.value = "";
           return;
         }
 
+        isAdding = true;
         addButton.disabled = true;
         addButton.textContent = "Adding…";
         let title = `YouTube video (${id})`;
@@ -366,9 +754,18 @@
           console.warn("Could not retrieve the video title:", error);
         }
 
-        const video = { id, title, addedAt: Date.now() };
+        const video = {
+          id,
+          title,
+          addedAt: Date.now(),
+          progress: 0,
+          duration: 0,
+          completed: false,
+          tags: [],
+          playlistIds: activePlaylistId === "all" ? [] : [activePlaylistId]
+        };
         videos.unshift(video);
-        const saved = saveVideos();
+        const saved = saveLibrary();
         renderLibrary();
         playVideo(video);
         urlInput.value = "";
@@ -377,6 +774,7 @@
         } else if (saved) {
           showMessage("Video added to your library.", true);
         }
+        isAdding = false;
         addButton.disabled = false;
         addButton.textContent = "Add video";
       });
@@ -384,28 +782,103 @@
       clearButton.addEventListener("click", () => {
         if (videos.length === 0 || !window.confirm("Remove all saved videos from this browser?")) return;
         videos = [];
-        activeVideoId = null;
-        const saved = saveVideos();
+        resetPlayer();
+        const saved = saveLibrary();
         renderLibrary();
-        player.replaceChildren();
-        const placeholder = document.createElement("div");
-        placeholder.className = "player-placeholder";
-        placeholder.textContent = "Paste a YouTube link above or choose a saved video.";
-        player.append(placeholder);
-        nowPlaying.textContent = "";
         if (saved) showMessage("Your library was cleared.", true);
       });
+
+      playlistFilter.addEventListener("change", () => {
+        activePlaylistId = playlistFilter.value;
+        renderLibrary();
+      });
+
+      newPlaylistButton.addEventListener("click", () => {
+        playlistForm.hidden = !playlistForm.hidden;
+        if (!playlistForm.hidden) playlistName.focus();
+      });
+
+      playlistForm.addEventListener("submit", event => {
+        event.preventDefault();
+        const name = playlistName.value.trim();
+        if (!name) return;
+        if (playlists.some(playlist => playlist.name.toLowerCase() === name.toLowerCase())) {
+          showMessage("A playlist with that name already exists.", false);
+          return;
+        }
+        const playlist = { id: `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`, name };
+        playlists.push(playlist);
+        activePlaylistId = "all";
+        const saved = saveLibrary();
+        playlistName.value = "";
+        playlistForm.hidden = true;
+        renderLibrary();
+        if (saved) showMessage(`Playlist “${name}” created. Add videos from each card’s Organize menu.`, true);
+      });
+
+      deletePlaylistButton.addEventListener("click", () => {
+        const playlist = playlists.find(item => item.id === activePlaylistId);
+        if (!playlist || !window.confirm(`Delete the “${playlist.name}” playlist? Videos in your library won’t be deleted.`)) return;
+        playlists = playlists.filter(item => item.id !== playlist.id);
+        videos.forEach(video => {
+          video.playlistIds = video.playlistIds.filter(id => id !== playlist.id);
+        });
+        activePlaylistId = "all";
+        const saved = saveLibrary();
+        renderLibrary();
+        if (saved) showMessage(`Playlist “${playlist.name}” deleted.`, true);
+      });
+
+      function setFocusMode(enabled) {
+        const updateFocusMode = () => {
+          document.body.classList.toggle("focus-mode", enabled);
+          focusButton.textContent = enabled ? "Exit focus mode" : "Focus mode";
+          focusButton.setAttribute("aria-pressed", String(enabled));
+        };
+        if (document.startViewTransition && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+          document.startViewTransition(updateFocusMode);
+        } else {
+          updateFocusMode();
+        }
+      }
+
+      focusButton.addEventListener("click", () => {
+        const enabled = !document.body.classList.contains("focus-mode");
+        setFocusMode(enabled);
+      });
+
+      document.addEventListener("keydown", event => {
+        if (event.key === "Escape" && document.body.classList.contains("focus-mode")) {
+          setFocusMode(false);
+        }
+      });
+
+      window.addEventListener("beforeunload", () => saveCurrentProgress(true));
 
       try {
         const stored = localStorage.getItem(storageKey);
         if (stored) {
           const parsed = JSON.parse(stored);
-          if (!Array.isArray(parsed) || parsed.some(video =>
-            !video || typeof video.id !== "string" || !/^[\w-]{11}$/.test(video.id) || typeof video.title !== "string"
-          )) {
+          const storedVideos = Array.isArray(parsed) ? parsed : parsed && parsed.videos;
+          const storedPlaylists = Array.isArray(parsed) ? [] : parsed && parsed.playlists;
+          if (!Array.isArray(storedVideos) || (storedPlaylists !== undefined && !Array.isArray(storedPlaylists)) ||
+            storedVideos.some(video => !video || typeof video.id !== "string" ||
+              !/^[\w-]{11}$/.test(video.id) || typeof video.title !== "string") ||
+            (storedPlaylists || []).some(playlist => !playlist || typeof playlist.id !== "string" || typeof playlist.name !== "string")) {
             throw new Error("Saved library data has an unexpected format.");
           }
-          videos = parsed;
+          playlists = storedPlaylists || [];
+          const playlistIds = new Set(playlists.map(playlist => playlist.id));
+          videos = storedVideos.map(video => ({
+            ...video,
+            progress: Number.isFinite(video.progress) ? Math.max(0, video.progress) : 0,
+            duration: Number.isFinite(video.duration) ? Math.max(0, video.duration) : 0,
+            completed: Boolean(video.completed),
+            tags: Array.isArray(video.tags) ? video.tags.filter(tag => typeof tag === "string") : [],
+            playlistIds: Array.isArray(video.playlistIds)
+              ? video.playlistIds.filter(id => typeof id === "string" && playlistIds.has(id))
+              : []
+          }));
         }
       } catch (error) {
         showMessage("Couldn’t load your saved library. Your browser storage may be unavailable or corrupted.", false);
