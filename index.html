@@ -1,0 +1,456 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#111318">
+  <title>YT Watcher</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background: #111318;
+      color: #f4f5f7;
+      font-synthesis: none;
+      text-rendering: optimizeLegibility;
+      --muted: #a6a9b2;
+      --surface: #1b1e25;
+      --border: #30343e;
+      --accent: #ff4747;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      min-width: 320px;
+      min-height: 100vh;
+      background: radial-gradient(ellipse at 50% -20%, #292d38 0, transparent 55%), #111318;
+    }
+
+    button, input { font: inherit; }
+
+    .shell { width: min(1100px, calc(100% - 40px)); margin: 0 auto; }
+
+    header {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 28px 0;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .brand-mark {
+      display: grid;
+      width: 40px;
+      height: 40px;
+      place-items: center;
+      border-radius: 12px;
+      background: var(--accent);
+      color: white;
+      font-size: 17px;
+      font-weight: 800;
+    }
+
+    h1 { margin: 0; font-size: 20px; letter-spacing: -0.04em; }
+    .tagline { margin: 3px 0 0; color: var(--muted); font-size: 13px; }
+
+    main { padding: 34px 0 52px; }
+
+    .add-panel {
+      padding: 22px;
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      background: rgb(27 30 37 / 88%);
+    }
+
+    .add-panel h2, .library-heading h2 { margin: 0; font-size: 16px; }
+    .add-panel p { margin: 6px 0 18px; color: var(--muted); font-size: 13px; }
+
+    form { display: flex; gap: 10px; }
+
+    input {
+      min-width: 0;
+      flex: 1;
+      padding: 12px 14px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      outline: none;
+      background: #12141a;
+      color: #f4f5f7;
+    }
+
+    input:focus { border-color: #777e8d; box-shadow: 0 0 0 3px rgb(119 126 141 / 18%); }
+
+    button {
+      border: 0;
+      border-radius: 10px;
+      cursor: pointer;
+      font-weight: 650;
+      transition: background 120ms ease, transform 120ms ease;
+    }
+
+    button:active { transform: translateY(1px); }
+    button:focus-visible { outline: 2px solid white; outline-offset: 3px; }
+    .primary { padding: 0 18px; background: var(--accent); color: white; }
+    .primary:hover { background: #ff5d5d; }
+    .primary:disabled { cursor: wait; opacity: 0.7; }
+    .message { min-height: 18px; margin: 10px 0 0 !important; color: #f4b5b5 !important; }
+    .message.success { color: #a7dfbb !important; }
+
+    .player-section { margin-top: 28px; }
+    .player-frame {
+      position: relative;
+      overflow: hidden;
+      width: 100%;
+      aspect-ratio: 16 / 9;
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      background: #090a0c;
+    }
+
+    .player-frame iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+    .player-placeholder { display: grid; height: 100%; place-items: center; padding: 20px; color: var(--muted); text-align: center; }
+    .player-placeholder span { display: block; margin-bottom: 10px; font-size: 30px; }
+    .now-playing { margin: 12px 2px 0; color: var(--muted); font-size: 13px; }
+    .now-playing strong { color: #f4f5f7; font-weight: 600; }
+
+    .library { margin-top: 38px; }
+    .library-heading { display: flex; align-items: center; justify-content: space-between; gap: 14px; margin-bottom: 15px; }
+    .library-heading h2 { font-size: 18px; }
+    .count { margin-left: 7px; color: var(--muted); font-size: 13px; font-weight: 400; }
+    .clear-button { padding: 8px 10px; background: transparent; color: var(--muted); font-size: 12px; }
+    .clear-button:hover { background: var(--surface); color: #fff; }
+    .clear-button:disabled { cursor: default; opacity: 0.45; }
+
+    .video-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 16px; }
+    .video-card { overflow: hidden; border: 1px solid var(--border); border-radius: 13px; background: var(--surface); }
+    .thumbnail-button { display: block; position: relative; width: 100%; padding: 0; border-radius: 0; background: #090a0c; }
+    .thumbnail-button img { display: block; width: 100%; aspect-ratio: 16 / 9; object-fit: cover; }
+    .play-badge { position: absolute; inset: 0; display: grid; place-items: center; color: white; font-size: 27px; text-shadow: 0 1px 8px #000; }
+    .video-card.active { border-color: #ff6666; }
+    .card-info { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; padding: 11px 10px 10px 12px; }
+    .video-title { overflow: hidden; margin: 0; color: #f4f5f7; font-size: 13px; font-weight: 600; line-height: 1.4; text-overflow: ellipsis; }
+    .video-id { margin: 4px 0 0; color: var(--muted); font-size: 11px; }
+    .remove-button { flex: 0 0 auto; padding: 5px 7px; background: transparent; color: var(--muted); font-size: 11px; }
+    .remove-button:hover { background: #343943; color: #fff; }
+    .empty-library { grid-column: 1 / -1; padding: 28px 20px; border: 1px dashed var(--border); border-radius: 13px; color: var(--muted); text-align: center; font-size: 13px; }
+
+    footer { padding: 16px 0 28px; border-top: 1px solid var(--border); color: var(--muted); font-size: 12px; line-height: 1.6; }
+
+    @media (max-width: 560px) {
+      .shell { width: min(100% - 28px, 1100px); }
+      header { padding: 20px 0; }
+      main { padding-top: 22px; }
+      .add-panel { padding: 17px; }
+      form { flex-direction: column; }
+      .primary { min-height: 44px; }
+      .video-grid { grid-template-columns: repeat(auto-fill, minmax(155px, 1fr)); gap: 11px; }
+      .card-info { padding: 9px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <header>
+      <div class="brand-mark" aria-hidden="true">▶</div>
+      <div>
+        <h1>YT Watcher</h1>
+        <p class="tagline">Your videos, ready when you are.</p>
+      </div>
+    </header>
+
+    <main>
+      <section class="add-panel" aria-labelledby="add-heading">
+        <h2 id="add-heading">Add a YouTube video</h2>
+        <p>Paste a video link and we’ll keep it in your library on this device.</p>
+        <form id="add-form">
+          <input id="video-url" type="url" placeholder="https://www.youtube.com/watch?v=..." aria-label="YouTube video link" required>
+          <button class="primary" id="add-button" type="submit">Add video</button>
+        </form>
+        <p class="message" id="message" role="status" aria-live="polite"></p>
+      </section>
+
+      <section class="player-section" aria-label="Video player">
+        <div class="player-frame" id="player">
+          <div class="player-placeholder"><div><span aria-hidden="true">▶</span><br>Paste a YouTube link above or choose a saved video.</div></div>
+        </div>
+        <p class="now-playing" id="now-playing" aria-live="polite"></p>
+      </section>
+
+      <section class="library" aria-labelledby="library-heading">
+        <div class="library-heading">
+          <h2 id="library-heading">Your library <span class="count" id="video-count">0 videos</span></h2>
+          <button class="clear-button" id="clear-button" type="button" disabled>Clear library</button>
+        </div>
+        <div class="video-grid" id="video-grid"></div>
+      </section>
+    </main>
+
+    <footer>
+      Videos and thumbnails are provided by YouTube. This app does not block ads; playback and ad availability are controlled by YouTube.
+    </footer>
+  </div>
+
+  <script>
+    (() => {
+      const storageKey = "yt-watcher-videos";
+      const form = document.querySelector("#add-form");
+      const urlInput = document.querySelector("#video-url");
+      const addButton = document.querySelector("#add-button");
+      const message = document.querySelector("#message");
+      const player = document.querySelector("#player");
+      const nowPlaying = document.querySelector("#now-playing");
+      const grid = document.querySelector("#video-grid");
+      const count = document.querySelector("#video-count");
+      const clearButton = document.querySelector("#clear-button");
+      let videos = [];
+      let activeVideoId = null;
+
+      function showMessage(text, isSuccess) {
+        message.textContent = text;
+        message.classList.toggle("success", Boolean(isSuccess));
+      }
+
+      function getVideoId(value) {
+        let url;
+        try {
+          url = new URL(value.trim());
+        } catch {
+          throw new Error("Enter a valid YouTube video link.");
+        }
+
+        const host = url.hostname.toLowerCase().replace(/^www\./, "");
+        let id = "";
+        if (host === "youtu.be") {
+          id = url.pathname.split("/").filter(Boolean)[0] || "";
+        } else if (host === "youtube.com" || host === "m.youtube.com" || host === "music.youtube.com") {
+          if (url.pathname === "/watch") {
+            id = url.searchParams.get("v") || "";
+          } else {
+            const match = url.pathname.match(/^\/(?:embed|shorts|live)\/([^/?]+)/);
+            id = match ? match[1] : "";
+          }
+        } else {
+          throw new Error("That link isn’t from YouTube.");
+        }
+
+        if (!/^[\w-]{11}$/.test(id)) {
+          throw new Error("That link doesn’t appear to contain a valid YouTube video.");
+        }
+        return id;
+      }
+
+      function saveVideos() {
+        try {
+          localStorage.setItem(storageKey, JSON.stringify(videos));
+          return true;
+        } catch (error) {
+          showMessage("Couldn’t save your library in this browser. Check your storage settings and try again.", false);
+          console.error("Could not save the video library:", error);
+          return false;
+        }
+      }
+
+      function playVideo(video) {
+        activeVideoId = video.id;
+        player.replaceChildren();
+        const iframe = document.createElement("iframe");
+        iframe.src = `https://www.youtube-nocookie.com/embed/${encodeURIComponent(video.id)}?autoplay=1&rel=0`;
+        iframe.title = video.title;
+        iframe.allow = "accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share";
+        iframe.allowFullscreen = true;
+        iframe.referrerPolicy = "strict-origin-when-cross-origin";
+        player.append(iframe);
+        nowPlaying.replaceChildren();
+        const label = document.createElement("strong");
+        label.textContent = `Now playing: ${video.title}`;
+        nowPlaying.append(label);
+        renderLibrary();
+      }
+
+      function renderLibrary() {
+        grid.replaceChildren();
+        count.textContent = `${videos.length} ${videos.length === 1 ? "video" : "videos"}`;
+        clearButton.disabled = videos.length === 0;
+
+        if (videos.length === 0) {
+          const empty = document.createElement("div");
+          empty.className = "empty-library";
+          empty.textContent = "Your library is empty. Add a YouTube link to get started.";
+          grid.append(empty);
+          return;
+        }
+
+        for (const video of videos) {
+          const card = document.createElement("article");
+          card.className = `video-card${video.id === activeVideoId ? " active" : ""}`;
+
+          const playButton = document.createElement("button");
+          playButton.className = "thumbnail-button";
+          playButton.type = "button";
+          playButton.setAttribute("aria-label", `Play ${video.title}`);
+
+          const thumbnail = document.createElement("img");
+          thumbnail.src = `https://i.ytimg.com/vi/${encodeURIComponent(video.id)}/hqdefault.jpg`;
+          thumbnail.alt = "";
+          thumbnail.loading = "lazy";
+          const playBadge = document.createElement("span");
+          playBadge.className = "play-badge";
+          playBadge.setAttribute("aria-hidden", "true");
+          playBadge.textContent = "▶";
+          playButton.append(thumbnail, playBadge);
+          playButton.addEventListener("click", () => playVideo(video));
+
+          const info = document.createElement("div");
+          info.className = "card-info";
+          const text = document.createElement("div");
+          text.style.minWidth = "0";
+          const title = document.createElement("p");
+          title.className = "video-title";
+          title.textContent = video.title;
+          const id = document.createElement("p");
+          id.className = "video-id";
+          id.textContent = `YouTube · ${video.id}`;
+          text.append(title, id);
+
+          const removeButton = document.createElement("button");
+          removeButton.className = "remove-button";
+          removeButton.type = "button";
+          removeButton.textContent = "Remove";
+          removeButton.setAttribute("aria-label", `Remove ${video.title}`);
+          removeButton.addEventListener("click", () => removeVideo(video.id));
+          info.append(text, removeButton);
+          card.append(playButton, info);
+          grid.append(card);
+        }
+      }
+
+      function removeVideo(id) {
+        videos = videos.filter(video => video.id !== id);
+        saveVideos();
+        renderLibrary();
+      }
+
+      form.addEventListener("submit", async event => {
+        event.preventDefault();
+        showMessage("", false);
+        let id;
+        try {
+          id = getVideoId(urlInput.value);
+        } catch (error) {
+          showMessage(error.message, false);
+          return;
+        }
+
+        const existing = videos.find(video => video.id === id);
+        if (existing) {
+          playVideo(existing);
+          showMessage("That video is already in your library, so we opened it.", true);
+          urlInput.value = "";
+          return;
+        }
+
+        addButton.disabled = true;
+        addButton.textContent = "Adding…";
+        let title = `YouTube video (${id})`;
+        let titleUnavailable = false;
+        try {
+          const response = await fetch(`https://www.youtube.com/oembed?url=${encodeURIComponent(`https://www.youtube.com/watch?v=${id}`)}&format=json`);
+          if (!response.ok) throw new Error(`YouTube returned ${response.status}`);
+          const metadata = await response.json();
+          if (typeof metadata.title === "string" && metadata.title.trim()) title = metadata.title.trim();
+          else titleUnavailable = true;
+        } catch (error) {
+          titleUnavailable = true;
+          console.warn("Could not retrieve the video title:", error);
+        }
+
+        const video = { id, title, addedAt: Date.now() };
+        videos.unshift(video);
+        const saved = saveVideos();
+        renderLibrary();
+        playVideo(video);
+        urlInput.value = "";
+        if (saved && titleUnavailable) {
+          showMessage("Video added. YouTube’s title wasn’t available, so a placeholder is shown.", true);
+        } else if (saved) {
+          showMessage("Video added to your library.", true);
+        }
+        addButton.disabled = false;
+        addButton.textContent = "Add video";
+      });
+
+      clearButton.addEventListener("click", () => {
+        if (videos.length === 0 || !window.confirm("Remove all saved videos from this browser?")) return;
+        videos = [];
+        activeVideoId = null;
+        const saved = saveVideos();
+        renderLibrary();
+        player.replaceChildren();
+        const placeholder = document.createElement("div");
+        placeholder.className = "player-placeholder";
+        placeholder.textContent = "Paste a YouTube link above or choose a saved video.";
+        player.append(placeholder);
+        nowPlaying.textContent = "";
+        if (saved) showMessage("Your library was cleared.", true);
+      });
+
+      try {
+        const stored = localStorage.getItem(storageKey);
+        if (stored) {
+          const parsed = JSON.parse(stored);
+          if (!Array.isArray(parsed) || parsed.some(video =>
+            !video || typeof video.id !== "string" || !/^[\w-]{11}$/.test(video.id) || typeof video.title !== "string"
+          )) {
+            throw new Error("Saved library data has an unexpected format.");
+          }
+          videos = parsed;
+        }
+      } catch (error) {
+        showMessage("Couldn’t load your saved library. Your browser storage may be unavailable or corrupted.", false);
+        console.error("Could not load the video library:", error);
+      }
+      renderLibrary();
+    })();
+  </script>
+<!-- Code injected by live-server -->
+<script>
+	// <![CDATA[  <-- For SVG support
+	if ('WebSocket' in window) {
+		(function () {
+			function refreshCSS() {
+				var sheets = [].slice.call(document.getElementsByTagName("link"));
+				var head = document.getElementsByTagName("head")[0];
+				for (var i = 0; i < sheets.length; ++i) {
+					var elem = sheets[i];
+					var parent = elem.parentElement || head;
+					parent.removeChild(elem);
+					var rel = elem.rel;
+					if (elem.href && typeof rel != "string" || rel.length == 0 || rel.toLowerCase() == "stylesheet") {
+						var url = elem.href.replace(/(&|\?)_cacheOverride=\d+/, '');
+						elem.href = url + (url.indexOf('?') >= 0 ? '&' : '?') + '_cacheOverride=' + (new Date().valueOf());
+					}
+					parent.appendChild(elem);
+				}
+			}
+			var protocol = window.location.protocol === 'http:' ? 'ws://' : 'wss://';
+			var address = protocol + window.location.host + window.location.pathname + '/ws';
+			var socket = new WebSocket(address);
+			socket.onmessage = function (msg) {
+				if (msg.data == 'reload') window.location.reload();
+				else if (msg.data == 'refreshcss') refreshCSS();
+			};
+			if (sessionStorage && !sessionStorage.getItem('IsThisFirstTime_Log_From_LiveServer')) {
+				console.log('Live reload enabled.');
+				sessionStorage.setItem('IsThisFirstTime_Log_From_LiveServer', true);
+			}
+		})();
+	}
+	else {
+		console.error('Upgrade your browser. This Browser is NOT supported WebSocket for Live-Reloading.');
+	}
+	// ]]>
+</script>
+</body>
+</html>
